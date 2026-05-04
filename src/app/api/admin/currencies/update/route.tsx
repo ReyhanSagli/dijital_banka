@@ -1,17 +1,28 @@
-import { query } from "@/lib/db";
 import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
+import { updateExchangeRates } from "@/lib/exchangeRate";
 
-export async function PUT(request: Request) {
+export async function POST() {
   try {
-    const { id, rate } = await request.json();
-    
-    await query(
-      "UPDATE Currencies SET exchange_rate = $1 WHERE id = $2",
-      [rate, id]
-    );
+    const cookieStore = await cookies();
+    const userId = cookieStore.get("auth_token")?.value;
+    const userRole = cookieStore.get("user_role")?.value;
 
-    return NextResponse.json({ success: true, message: "Kur güncellendi" });
-  } catch (error: any) {
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    if (!userId || userRole !== "1") {
+      return NextResponse.json(
+        { success: false, message: "Yetkisiz erişim" },
+        { status: 401 }
+      );
+    }
+
+    const result = await updateExchangeRates();
+    
+    return NextResponse.json(result);
+  } catch (error) {
+    console.error("Kur güncelleme API hatası:", error);
+    return NextResponse.json(
+      { success: false, message: "Sunucu hatası" },
+      { status: 500 }
+    );
   }
 }

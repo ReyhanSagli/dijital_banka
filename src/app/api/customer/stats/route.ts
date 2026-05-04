@@ -22,7 +22,7 @@ export async function GET() {
       );
     }
 
-    // Toplam bakiye (TL cinsinden)
+    // Toplam bakiye - TL cinsinden (güncel kurlarla)
     const balanceRes = await query(
       `SELECT SUM(a.balance * c.exchange_rate) as total
        FROM accounts a

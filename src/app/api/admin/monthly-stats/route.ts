@@ -15,23 +15,22 @@ export async function GET() {
       );
     }
 
-    // Aylık istatistikler - BANKAYA GÖRE
-    // Gelir: deposit (para yatırma) + loan_payment (kredi ödemesi)
-    // Gider: withdraw (para çekme) + loan_disbursement (kredi çekimi)
     const monthlyStats = await query(`
       SELECT 
-        EXTRACT(MONTH FROM transaction_date) as month_num,
+        EXTRACT(MONTH FROM t.transaction_date) as month_num,
         SUM(CASE 
-          WHEN transaction_type IN ('deposit', 'loan_payment') THEN amount 
+          WHEN t.transaction_type IN ('deposit', 'loan_payment') THEN t.amount * c.exchange_rate
           ELSE 0 
         END) as income,
         SUM(CASE 
-          WHEN transaction_type IN ('withdraw', 'loan_disbursement') THEN amount 
+          WHEN t.transaction_type IN ('withdraw', 'loan_disbursement') THEN t.amount * c.exchange_rate
           ELSE 0 
         END) as expense
-      FROM transactions
-      WHERE EXTRACT(YEAR FROM transaction_date) = 2026
-      GROUP BY EXTRACT(MONTH FROM transaction_date)
+      FROM transactions t
+      JOIN accounts a ON t.source_account_id = a.id
+      JOIN currencies c ON a.currency_id = c.id
+      WHERE EXTRACT(YEAR FROM t.transaction_date) = 2026
+      GROUP BY EXTRACT(MONTH FROM t.transaction_date)
       ORDER BY month_num ASC
     `);
 

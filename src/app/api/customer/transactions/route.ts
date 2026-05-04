@@ -25,7 +25,7 @@ export async function POST(request: Request) {
 
     const { fromAccountId, toAccountId, amount, type } = await request.json();
 
-    // Sistem tarihini al (sadece gün/ay/yıl)
+    // Sistem tarihini al
     const systemDateRes = await query(
       "SELECT system_date FROM system_settings LIMIT 1"
     );
@@ -33,7 +33,6 @@ export async function POST(request: Request) {
       ? new Date(systemDateRes.rows[0].system_date) 
       : new Date();
 
-    // Gerçek saat ile birleştir
     const now = new Date();
     const transactionDateTime = new Date(systemDateOnly);
     transactionDateTime.setHours(now.getHours(), now.getMinutes(), now.getSeconds());
@@ -98,6 +97,7 @@ export async function POST(request: Request) {
       const receiverRate = parseFloat(receiverAccount.rows[0].exchange_rate);
       targetAccountId = receiverAccount.rows[0].id;
 
+      // DÖVİZ ÇEVİRME - GÜNCEL KUR İLE
       if (senderCurrency !== receiverCurrency) {
         const amountInTRY = amount * senderRate;
         transferAmount = amountInTRY / receiverRate;

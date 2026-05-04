@@ -3,6 +3,13 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 
+interface Currency {
+  id: number;
+  currency_code: string;
+  exchange_rate: number | string;
+  last_updated_at: string;
+}
+
 export default function AdminDashboard() {
   const [stats, setStats] = useState({
     totalBalance: 0,
@@ -13,6 +20,7 @@ export default function AdminDashboard() {
     totalEmployees: 0,
     activeLoans: 0
   });
+  const [currencies, setCurrencies] = useState<Currency[]>([]);
   const [monthlyData, setMonthlyData] = useState<any[]>([]);
   const [yearlyData, setYearlyData] = useState<any[]>([]);
   const [viewType, setViewType] = useState("month");
@@ -34,6 +42,7 @@ export default function AdminDashboard() {
     }
     setUser(parsed);
     fetchDashboardData();
+    fetchCurrencies();
     fetchMonthlyData();
     fetchYearlyData();
   }, []);
@@ -49,6 +58,18 @@ export default function AdminDashboard() {
       }
     } catch (err) {
       setError("Veriler yüklenirken hata oluştu");
+    }
+  };
+
+  const fetchCurrencies = async () => {
+    try {
+      const res = await fetch("/api/admin/currencies");
+      const json = await res.json();
+      if (json.success) {
+        setCurrencies(json.data);
+      }
+    } catch (err) {
+      console.error("Döviz kuru hatası:", err);
     }
   };
 
@@ -80,6 +101,33 @@ export default function AdminDashboard() {
 
   const formatCurrency = (value: number) => {
     return value.toLocaleString() + " ₺";
+  };
+
+  const getCurrencySymbol = (code: string) => {
+    switch (code) {
+      case "TRY": return "₺";
+      case "USD": return "$";
+      case "EUR": return "€";
+      case "GBP": return "£";
+      default: return code;
+    }
+  };
+
+  const getCurrencyName = (code: string) => {
+    switch (code) {
+      case "TRY": return "Türk Lirası";
+      case "USD": return "Dolar";
+      case "EUR": return "Euro";
+      case "GBP": return "Sterlin";
+      default: return code;
+    }
+  };
+
+  const getExchangeRate = (rate: number | string): number => {
+    if (typeof rate === 'string') {
+      return parseFloat(rate);
+    }
+    return rate;
   };
 
   if (loading) {
@@ -122,6 +170,36 @@ export default function AdminDashboard() {
             <p className={`text-2xl font-bold mt-1 ${stats.profit >= 0 ? "text-green-600" : "text-red-600"}`}>
               {formatCurrency(stats.profit)}
             </p>
+          </div>
+        </div>
+
+        {/* Döviz Kurları Widget */}
+        <div className="bg-white rounded-2xl shadow-md p-6 mb-8">
+          <div className="flex justify-between items-center mb-4">
+            <div>
+              <h2 className="text-lg font-semibold text-gray-700">💱 Güncel Döviz Kurları</h2>
+              <p className="text-xs text-gray-400 mt-1">Merkez Bankası güncel kurları</p>
+            </div>
+            <Link href="/admin/currencies" className="text-xs text-purple-500 hover:text-purple-600 font-medium">
+              Tümünü Gör →
+            </Link>
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {currencies.filter(c => c.currency_code !== "TRY").map((curr) => (
+              <div key={curr.id} className="bg-gray-50 rounded-xl p-4 text-center hover:shadow-md transition">
+                <div className="text-2xl mb-1">
+                  {getCurrencySymbol(curr.currency_code)}
+                </div>
+                <div className="text-sm font-bold text-gray-800">{getCurrencyName(curr.currency_code)}</div>
+                <div className="text-xs text-gray-500 mt-1">{curr.currency_code}</div>
+                <div className="text-lg font-semibold text-purple-600 mt-2">
+                  {getExchangeRate(curr.exchange_rate).toFixed(4)} ₺
+                </div>
+                <div className="text-xs text-gray-400 mt-1">
+                  {new Date(curr.last_updated_at).toLocaleDateString("tr-TR")}
+                </div>
+              </div>
+            ))}
           </div>
         </div>
 

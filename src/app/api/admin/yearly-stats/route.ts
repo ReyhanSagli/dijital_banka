@@ -17,19 +17,19 @@ export async function GET() {
 
     const yearlyStats = await query(`
       SELECT 
-        EXTRACT(YEAR FROM transaction_date) as year,
+        EXTRACT(YEAR FROM t.transaction_date) as year,
         SUM(CASE 
-          WHEN transaction_type IN ('deposit', 'loan_disbursement') THEN amount 
-          WHEN transaction_type = 'transfer' AND target_account_id IS NOT NULL THEN amount 
+          WHEN t.transaction_type IN ('deposit', 'loan_payment') THEN t.amount * c.exchange_rate
           ELSE 0 
         END) as income,
         SUM(CASE 
-          WHEN transaction_type IN ('withdraw', 'loan_payment') THEN amount 
-          WHEN transaction_type = 'transfer' AND source_account_id IS NOT NULL THEN amount 
+          WHEN t.transaction_type IN ('withdraw', 'loan_disbursement') THEN t.amount * c.exchange_rate
           ELSE 0 
         END) as expense
-      FROM transactions
-      GROUP BY EXTRACT(YEAR FROM transaction_date)
+      FROM transactions t
+      JOIN accounts a ON t.source_account_id = a.id
+      JOIN currencies c ON a.currency_id = c.id
+      GROUP BY EXTRACT(YEAR FROM t.transaction_date)
       ORDER BY year ASC
     `);
 

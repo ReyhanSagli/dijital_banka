@@ -15,7 +15,7 @@ export async function GET() {
       );
     }
 
-    // Toplam bakiye
+    // Toplam bakiye - tüm hesaplar TL cinsinden
     const totalBalanceRes = await query(
       `SELECT COALESCE(SUM(a.balance * c.exchange_rate), 0) as total
        FROM accounts a
@@ -24,20 +24,24 @@ export async function GET() {
     );
     const totalBalance = parseFloat(totalBalanceRes.rows[0]?.total || 0);
 
-    // Bankanın geliri: deposit + loan_payment
-    const incomeRes = await query(
-      `SELECT COALESCE(SUM(amount), 0) as total 
-       FROM transactions 
-       WHERE transaction_type IN ('deposit', 'loan_payment')`
-    );
+    // Bankanın geliri (TL cinsinden): deposit + loan_payment
+    const incomeRes = await query(`
+      SELECT COALESCE(SUM(t.amount * c.exchange_rate), 0) as total
+      FROM transactions t
+      JOIN accounts a ON t.source_account_id = a.id
+      JOIN currencies c ON a.currency_id = c.id
+      WHERE t.transaction_type IN ('deposit', 'loan_payment')
+    `);
     const totalIncome = parseFloat(incomeRes.rows[0]?.total || 0);
 
-    // Bankanın gideri: withdraw + loan_disbursement
-    const expenseRes = await query(
-      `SELECT COALESCE(SUM(amount), 0) as total 
-       FROM transactions 
-       WHERE transaction_type IN ('withdraw', 'loan_disbursement')`
-    );
+    // Bankanın gideri (TL cinsinden): withdraw + loan_disbursement
+    const expenseRes = await query(`
+      SELECT COALESCE(SUM(t.amount * c.exchange_rate), 0) as total
+      FROM transactions t
+      JOIN accounts a ON t.source_account_id = a.id
+      JOIN currencies c ON a.currency_id = c.id
+      WHERE t.transaction_type IN ('withdraw', 'loan_disbursement')
+    `);
     const totalExpense = parseFloat(expenseRes.rows[0]?.total || 0);
 
     const profit = totalIncome - totalExpense;
